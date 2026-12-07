@@ -1,13 +1,21 @@
-const precioXHora = 12000;
-const precioXHoraPico = 16000;
+const nombreInput = document.querySelector("#nombre");
+const CanchaSelect = document.querySelector("#cancha");
+const horaInicioSelect = document.querySelector("#horaInicio");
+const horaFinSelect = document.querySelector("#horaFin");
+const btnSubmit = document.getElementById("btnSubmit");
+const form = document.getElementById("form-reserva");
 
-const reservas = [
-  { nombre: "Juan", cancha: 1, horaInicio: 14, horaFin: 16, precio: 21600 },
-  { nombre: "María", cancha: 2, horaInicio: 18, horaFin: 20, precio: 25200 },
-  { nombre: "Pedro", cancha: 3, horaInicio: 20, horaFin: 22, precio: 28200 },
-];
+const msjError = document.querySelector("#msj-error");
+const msjExito = document.querySelector(".msj-exito");
+const msjNoReservas = document.querySelector(".noReservas");
+const listaReservas = document.querySelector(".lista-reservas");
+
+const PRECIO_HORA = 12000;
+let reservas = [];
+
 class Reserva {
   constructor(nombre, cancha, horaInicio, horaFin, precio) {
+    this.id = Date.now();
     this.nombre = nombre;
     this.cancha = cancha;
     this.horaInicio = horaInicio;
@@ -18,210 +26,96 @@ class Reserva {
     (this.precio = this.precio - (this.precio * 10) / 100);
 }
 
-const pedirNumero = (mensaje, minimo, maximo) => {
-  let numero = parseInt(prompt(mensaje));
-
-  while (isNaN(numero) || numero < minimo || numero > maximo) {
-    alert(
-      "Dato inválido. Ingresá un número entre " + minimo + " y " + maximo + ".",
-    );
-    numero = parseInt(prompt(mensaje));
-  }
-  return numero;
+const calcularPrecio = (horaInicio, horaFin) => {
+  return (horaFin - horaInicio) * PRECIO_HORA;
 };
 
-const calcularPrecio = (horaInicio, cantidadHoras) => {
-  let total = 0;
+const mostrarError = (mensaje) => {
+  msjError.classList.remove("active");
+  msjError.textContent = mensaje;
+  msjError.classList.add("active");
+};
 
-  for (let i = 0; i < cantidadHoras; i++) {
-    let horaActual = horaInicio + i;
+const mostrarExito = (mensaje) => {
+  msjExito.classList.remove("active");
+  msjExito.textContent = mensaje;
+  msjExito.classList.add("active");
+};
 
-    if (horaActual >= 19) {
-      total = total + precioXHoraPico;
-    } else {
-      total = total + precioXHora;
-    }
+const validarFormulario = (nombre, cancha, horaInicio, horaFin) => {
+  if (nombre === "" || isNaN(cancha) || isNaN(horaInicio) || isNaN(horaFin)) {
+    return "todos los campos son obligatorios jeje";
   }
-
-  return total;
+  if (horaInicio >= horaFin) {
+    return "la hora de inicio debe ser menor a la hora de finalización";
+  }
+  return "";
 };
 
 const validarReserva = (cancha, horaInicio, horaFin) => {
-  let reservada = false;
-  for (let i = 0; i < reservas.length; i++) {
-    if (reservas[i].cancha === cancha) {
-      if (
-        horaInicio < reservas[i].horaFin &&
-        horaFin > reservas[i].horaInicio
-      ) {
-        reservada = true;
-        break;
-      }
-    }
-  }
-  return reservada;
-};
-const modificarReserva = (nombre) => {
-  const reservaPorModificar = reservas.find(
-    (reserva) => reserva.nombre === nombre,
+  return reservas.some(
+    (reserva) =>
+      reserva.cancha === cancha &&
+      horaInicio < reserva.horaFin &&
+      horaFin > reserva.horaInicio,
   );
-
-  if (reservaPorModificar) {
-    const inicio = reservaPorModificar.horaInicio;
-    const fin = reservaPorModificar.horaFin;
-    const canchaActual = reservaPorModificar.cancha;
-    const nuevaCancha = pedirNumero(
-      "Tu reserva es en la cancha " +
-        canchaActual +
-        " de " +
-        inicio +
-        ":00 a " +
-        fin +
-        ":00.\n¿A qué cancha querés pasarte? (1 a 5)",
-      1,
-      5,
-    );
-
-    if (nuevaCancha === canchaActual) {
-      alert("Ya tenés reservada esa cancha.");
-    } else if (validarReserva(nuevaCancha, inicio, fin)) {
-      alert("La cancha " + nuevaCancha + " está ocupada en ese horario.");
-    } else {
-      reservaPorModificar.cancha = nuevaCancha;
-      alert(
-        "Listo, " +
-          nombre +
-          ". Tu reserva pasó de la cancha " +
-          canchaActual +
-          " a la " +
-          nuevaCancha +
-          ".",
-      );
-    }
-  }
 };
-alert("¡Bienvenido al simulador de turnos de pádel! ");
+const mostrarReservas = () => {
+  listaReservas.innerHTML = "";
 
-let seguir = true;
-let turnosReservados = 0;
-let recaudacion = reservas.reduce(
-  (total, reserva) => total + reserva.precio,
-  0,
-);
-let cancha;
-let horaInicio;
-let cantidadHoras;
-let nombre;
+  msjNoReservas.classList.toggle("active", reservas.length === 0);
 
-while (seguir) {
-  nombre = prompt("Ingresa tu nombre para reservar");
-  while (nombre === null || nombre.trim() === "" || !isNaN(nombre)) {
-    alert("Tenés que ingresar un nombre.");
-    nombre = prompt("¿Cuál es tu nombre?");
+  reservas.forEach((reserva) => {
+    const li = document.createElement("li");
+    li.className = "reserva-card";
+    li.innerHTML = `
+    <div class="reserva-info">
+      <p><strong>Nombre:</strong> ${reserva.nombre}</p>
+      <p><strong>Cancha:</strong> ${reserva.cancha}</p>
+      <p><strong>Horario:</strong> ${reserva.horaInicio}:00 a ${reserva.horaFin}:00</p>
+      <p><strong>Precio:</strong> $${reserva.precio}</p>
+    </div>
+    <button type="button" class="btn-eliminar" data-id="${reserva.id}">Eliminar</button>
+  `;
+    listaReservas.appendChild(li);
+  });
+};
+
+// evento
+btnSubmit.addEventListener("click", (e) => {
+  e.preventDefault();
+  const nombre = nombreInput.value.trim();
+  const cancha = parseInt(CanchaSelect.value);
+  const horaInicio = parseInt(horaInicioSelect.value);
+  const horaFin = parseInt(horaFinSelect.value);
+  const error = validarFormulario(nombre, cancha, horaInicio, horaFin);
+  if (error) {
+    mostrarError(error);
+    return;
+  }
+  if (validarReserva(cancha, horaInicio, horaFin)) {
+    mostrarError("La cancha ya está reservada en ese horario");
+    return;
   }
 
-  let datosValidos = false;
-  while (!datosValidos) {
-    cancha = pedirNumero("¿Qué cancha querés reservar? (1, 2, 3, 4, 5 )", 1, 5);
+  const precio = calcularPrecio(horaInicio, horaFin);
+  const nuevaReserva = new Reserva(nombre, cancha, horaInicio, horaFin, precio);
 
-    horaInicio = pedirNumero(
-      "¿A qué hora querés empezar? ( desde 14hs a 22hs )",
-      14,
-      22,
-    );
-
-    let maximoHoras = 23 - horaInicio;
-    cantidadHoras = pedirNumero(
-      "¿Cuántas horas querés jugar? (1 a " + maximoHoras + " horas)",
-      1,
-      maximoHoras,
-    );
-
-    let horaFinal = cantidadHoras + horaInicio;
-    let total = calcularPrecio(horaInicio, cantidadHoras);
-    turnosReservados++;
-
-    if (validarReserva(cancha, horaInicio, horaFinal)) {
-      alert(
-        "lo siento, la cancha " +
-          cancha +
-          " en el horario de " +
-          horaInicio +
-          ":00 a " +
-          horaFinal +
-          ":00 esta reservada. \nPruebe en un horario diferente a ese.",
-      );
-    } else {
-      const reserva = new Reserva(nombre, cancha, horaInicio, horaFinal, total);
-      if (cantidadHoras >= 2) {
-        total = reserva.aplicarDescuento();
-        alert("¡Tenés 10% de descuento por reservar 2 horas o más!");
-      }
-      reservas.push(reserva);
-      datosValidos = true;
-      let confirmarReserva = confirm(
-        "confirmas la reserva en la cancha " +
-          cancha +
-          " desde las " +
-          horaInicio +
-          ":00 a " +
-          horaFinal +
-          ":00 ?",
-      );
-      recaudacion = recaudacion + total;
-      if (!confirmarReserva) {
-        turnosReservados--;
-        recaudacion = recaudacion - total;
-        reservas.pop();
-        alert("Reserva cancelada.");
-      } else {
-        alert(
-          "Turno confirmado\n" +
-            "Jugador: " +
-            nombre +
-            "\n" +
-            "Cancha: " +
-            cancha +
-            "\n" +
-            "Horario: " +
-            horaInicio +
-            ":00 a " +
-            horaFinal +
-            ":00 hs\n" +
-            "Total a pagar: $" +
-            total,
-        );
-      }
-    }
+  if (horaFin - horaInicio >= 3) {
+    nuevaReserva.aplicarDescuento();
   }
-  let modificar = confirm("Queres modificar alguna reserva?");
-
-  while (modificar) {
-    const nombreBusqueda = prompt("¿A nombre de quién está la reserva?");
-    if (nombreBusqueda !== null) {
-      modificarReserva(nombreBusqueda.trim());
-    }
-    modificar = confirm("¿Querés cambiar otra reserva?");
-  }
-  seguir = confirm("¿Querés reservar otro turno?");
-}
-console.log("===== CIERRE =====");
-console.log("Turnos reservados: " + turnosReservados);
-console.log("Recaudación total: $" + recaudacion);
-console.log("===== Reservas =====");
-reservas.forEach((reserva) => {
-  console.log(
-    "Jugador: " +
-      reserva.nombre +
-      ", Cancha: " +
-      reserva.cancha +
-      ", Horario: " +
-      reserva.horaInicio +
-      ":00 a " +
-      reserva.horaFin +
-      ":00 hs, Total: $" +
-      reserva.precio,
-  );
+  reservas.push(nuevaReserva);
+  mostrarReservas();
+  form.reset();
+  mostrarExito("Reserva realizada con éxito");
 });
 
-alert("Gracias por usar el simulador. Turnos reservados: " + turnosReservados);
+listaReservas.addEventListener("click", (e) => {
+  const btn = e.target.closest(".btn-eliminar");
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  reservas = reservas.filter((reserva) => reserva.id !== id);
+  mostrarReservas();
+});
+
+mostrarReservas();
